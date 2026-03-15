@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#c40000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Doadores">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<title>Rede de Doadores</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#c40000;--red-d:#8b0000;--red-l:#ff5555;
+  --bg:#080808;--s1:#131313;--s2:#1c1c1c;--s3:#252525;
+  --bord:#2c2c2c;--text:#efefef;--muted:#777;--white:#fff;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+
+/* ─── SPLASH ─────────────────────────────── */
+#splash{
+  position:fixed;inset:0;z-index:999;
+  background:radial-gradient(ellipse at 50% 40%, #5a0000 0%, #0a0000 70%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  transition:opacity .7s ease,transform .7s ease;
+}
+#splash.out{opacity:0;transform:scale(1.05);pointer-events:none}
+.drop-icon{font-size:90px;animation:beat 1.3s infinite;filter:drop-shadow(0 0 40px #c4000088)}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+#splash h1{font-family:'Playfair Display',serif;font-size:2rem;color:#fff;letter-spacing:3px}
+#splash p{color:rgba(255,255,255,.5);font-size:.9rem}
+.splash-bar{width:160px;height:3px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:20px;overflow:hidden}
+.splash-fill{height:100%;background:var(--red-l);border-radius:3px;animation:fill 2.2s ease forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+
+/* ─── APP SHELL ──────────────────────────── */
+#app{flex:1;display:flex;flex-direction:column;overflow:hidden;padding-top:var(--safe-top)}
+
+/* ─── TELAS ─────────────────────────────── */
+.tela{display:none;flex:1;flex-direction:column;overflow:hidden;animation:fadeIn .25s ease}
+.tela.ativa{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── TOPBAR ─────────────────────────────── */
+.topbar{
+  flex-shrink:0;
+  background:var(--s1);
+  border-bottom:1px solid var(--bord);
+  padding:14px 18px;
+  display:flex;align-items:center;gap:10px;
+  padding-top:calc(14px + var(--safe-top));
+}
+.topbar .logo{font-size:22px}
+.topbar h2{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--red-l)}
+.topbar .spacer{flex:1}
+.btn-back{
+  background:none;border:1px solid var(--bord);color:var(--muted);
+  padding:5px 12px;border-radius:20px;cursor:pointer;font-size:.8rem;
+  transition:all .2s;font-family:'DM Sans',sans-serif;
+}
+.btn-back:hover{border-color:var(--red);color:var(--red-l)}
+
+/* ─── MENU ───────────────────────────────── */
+#menu{overflow-y:auto}
+.hero{
+  background:linear-gradient(160deg,#3a0000 0%,#0a0000 60%);
+  padding:50px 24px 36px;text-align:center;position:relative;overflow:hidden;flex-shrink:0;
+}
+.hero::after{
+  content:'🩸';position:absolute;font-size:220px;opacity:.04;
+  right:-40px;top:-40px;pointer-events:none;
+}
+.hero h1{font-family:'Playfair Display',serif;font-size:2.2rem;color:#fff;line-height:1.1}
+.hero p{color:rgba(255,255,255,.45);margin-top:8px;font-size:.9rem}
+.hero .version{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  border-radius:20px;padding:4px 12px;font-size:.72rem;color:rgba(255,255,255,.4);
+  margin-top:16px;
+}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:20px;max-width:480px;margin:0 auto;width:100%}
+.gcard{
+  background:var(--s1);border:1px solid var(--bord);border-radius:16px;
+  padding:22px 14px;text-align:center;cursor:pointer;transition:all .22s;
+  -webkit-user-select:none;user-select:none;
+}
+.gcard:active{transform:scale(.96)}
+.gcard:hover{border-color:var(--red);box-shadow:0 6px 24px rgba(196,0,0,.18)}
+.gcard .gi{font-size:34px;margin-bottom:10px}
+.gcard .gl{font-size:.82rem;font-weight:500;color:var(--text);line-height:1.35}
+
+/* chat entry section on menu */
+.entry-section{padding:0 20px 20px;max-width:480px;margin:0 auto;width:100%}
+.entry-box{
+  background:var(--s1);border:1px solid var(--bord);border-radius:14px;padding:18px;
+}
+.entry-box h3{font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px}
+.entry-row{display:flex;gap:8px}
+.entry-row input{
+  flex:1;background:var(--s2);border:1px solid var(--bord);border-radius:10px;
+  padding:10px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.9rem;
+  text-transform:uppercase;letter-spacing:3px;
+}
+.entry-row input:focus{outline:none;border-color:var(--red)}
+.entry-row button{
+  background:var(--red);color:#fff;border:none;border-radius:10px;
+  padding:10px 16px;cursor:pointer;font-size:.9rem;transition:background .2s;
+  white-space:nowrap;
+}
+.entry-row button:hover{background:var(--red-d)}
+
+/* ─── FORM ───────────────────────────────── */
+.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.form-wrap{max-width:480px;margin:0 auto;padding:20px 20px 40px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:.74rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.7px}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--s1);border:1px solid var(--bord);border-radius:10px;
+  padding:11px 13px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.92rem;
+  transition:border .18s;appearance:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--red)}
+.field select option{background:#1a1a1a}
+.field textarea{resize:vertical;min-height:75px}
+.btn-p{
+  width:100%;padding:13px;background:var(--red);color:#fff;border:none;
+  border-radius:10px;font-size:.98rem;font-weight:500;cursor:pointer;
+  transition:background .2s;margin-top:6px;font-family:'DM Sans',sans-serif;
+}
+.btn-p:hover{background:var(--red-d)}
+.btn-p:active{transform:scale(.98)}
+
+/* ─── LISTS ─────────────────────────────── */
+.list-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;display:flex;flex-direction:column;gap:12px}
+.item{background:var(--s1);border:1px solid var(--bord);border-radius:14px;padding:16px}
+.item .badge{
+  display:inline-block;background:var(--red);color:#fff;
+  font-size:.68rem;font-weight:700;padding:2px 9px;border-radius:20px;margin-bottom:8px;
+}
+.item h3{font-size:.95rem;margin-bottom:5px}
+.item .meta{font-size:.78rem;color:var(--muted);line-height:1.9}
+.item .code-line{
+  margin-top:10px;background:var(--s2);border-radius:8px;padding:8px 12px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.item .code-val{font-family:monospace;font-size:1.1rem;letter-spacing:4px;color:var(--red-l);font-weight:700}
+.item .actions{display:flex;gap:8px;margin-top:10px}
+.btn-s{padding:7px 13px;font-size:.78rem;border-radius:8px;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:all .2s}
+.btn-chat{background:var(--red);color:#fff}
+.btn-chat:hover{background:var(--red-d)}
+.btn-del{background:var(--s2);color:var(--muted);border:1px solid var(--bord)}
+.btn-del:hover{border-color:var(--red);color:var(--red-l)}
+.empty{text-align:center;color:var(--muted);padding:50px 20px;font-size:.88rem;line-height:1.6}
+
+/* ─── MODAL ─────────────────────────────── */
+.overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;
+  align-items:center;justify-content:center;padding:20px;
+}
+.overlay.open{display:flex}
+.modal{
+  background:var(--s1);border:1px solid var(--bord);border-radius:20px;
+  padding:28px 24px;max-width:340px;width:100%;text-align:center;
+  animation:fadeIn .25s ease;
+}
+.modal h3{font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:8px}
+.modal p{font-size:.83rem;color:var(--muted);line-height:1.6;margin-bottom:6px}
+.modal-code{
+  font-family:monospace;font-size:2.6rem;font-weight:700;
+  color:var(--red-l);letter-spacing:8px;margin:16px 0;
+}
+.modal .hint{
+  background:rgba(196,0,0,.08);border:1px solid rgba(196,0,0,.2);
+  border-radius:8px;padding:10px 14px;font-size:.76rem;color:var(--muted);
+  line-height:1.5;margin-bottom:16px;
+}
+.copy-btn{
+  background:var(--s2);border:1px solid var(--bord);color:var(--text);
+  padding:8px 16px;border-radius:8px;cursor:pointer;font-size:.82rem;
+  margin-bottom:12px;font-family:'DM Sans',sans-serif;transition:all .2s;
+}
+.copy-btn:hover{border-color:var(--red);color:var(--red-l)}
+
+/* ─── CHAT ───────────────────────────────── */
+#chat{overflow:hidden}
+.chat-top{
+  flex-shrink:0;background:var(--s1);border-bottom:1px solid var(--bord);
+  padding:12px 16px;display:flex;align-items:center;gap:10px;
+  padding-top:calc(12px + var(--safe-top));
+}
+.chat-av{
+  width:36px;height:36px;background:var(--red);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;
+}
+.chat-info{flex:1;min-width:0}
+.chat-info h3{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-info .sub{font-size:.72rem;color:var(--muted)}
+.status-dot{
+  width:8px;height:8px;border-radius:50%;background:#444;
+  display:inline-block;margin-right:4px;transition:background .3s;
+}
+.status-dot.online{background:#22c55e}
+.status-dot.connecting{background:#f59e0b;animation:blink .8s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.chat-msgs{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:16px 14px;display:flex;flex-direction:column;gap:8px;
+  background:var(--bg);
+}
+.sys-msg{
+  text-align:center;color:var(--muted);font-size:.72rem;
+  background:var(--s1);border-radius:20px;padding:5px 14px;
+  align-self:center;max-width:80%;
+}
+.bubble{
+  max-width:78%;padding:9px 13px;border-radius:14px;
+  font-size:.88rem;line-height:1.5;animation:fadeIn .2s ease;
+  position:relative;
+}
+.bubble.me{
+  background:var(--red);color:#fff;align-self:flex-end;
+  border-bottom-right-radius:3px;
+}
+.bubble.them{
+  background:var(--s1);color:var(--text);align-self:flex-start;
+  border-bottom-left-radius:3px;
+}
+.bubble .t{font-size:.63rem;opacity:.55;display:block;text-align:right;margin-top:3px}
+.typing-ind{
+  display:none;align-self:flex-start;background:var(--s1);
+  border-radius:14px;border-bottom-left-radius:3px;
+  padding:10px 16px;gap:4px;
+}
+.typing-ind.show{display:flex}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:typ .9s infinite}
+.dot:nth-child(2){animation-delay:.15s}
+.dot:nth-child(3){animation-delay:.3s}
+@keyframes typ{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+.privacy-bar{
+  flex-shrink:0;background:rgba(196,0,0,.06);border-top:1px solid rgba(196,0,0,.15);
+  border-bottom:1px solid rgba(196,0,0,.1);
+  padding:7px 16px;text-align:center;font-size:.7rem;color:var(--muted);
+}
+
+.chat-bar{
+  flex-shrink:0;background:var(--s1);border-top:1px solid var(--bord);
+  padding:10px 12px;display:flex;gap:8px;align-items:center;
+  padding-bottom:calc(10px + var(--safe-bot));
+}
+.chat-bar input{
+  flex:1;background:var(--s2);border:1px solid var(--bord);border-radius:22px;
+  padding:9px 15px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.88rem;
+}
+.chat-bar input:focus{outline:none;border-color:var(--red)}
+.send-btn{
+  width:40px;height:40px;background:var(--red);border:none;border-radius:50%;
+  cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:background .2s;
+}
+.send-btn:hover{background:var(--red-d)}
+.send-btn:active{transform:scale(.92)}
+
+/* ─── TOAST ─────────────────────────────── */
+#toast{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--s2);border:1px solid var(--bord);border-radius:10px;
+  padding:10px 18px;font-size:.82rem;color:var(--text);
+  opacity:0;transition:all .3s;pointer-events:none;z-index:500;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ─── SCROLLBAR ─────────────────────────── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bord);border-radius:4px}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="drop-icon">🩸</div>
+  <h1>Rede de Doadores</h1>
+  <p>Conectando vidas com privacidade</p>
+  <div class="splash-bar"><div class="splash-fill"></div></div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- ═══ MENU ═══════════════════════════════════════════ -->
+  <div id="menu" class="tela">
+    <div class="hero">
+      <h1>Banco de<br>Doadores</h1>
+      <p>Doe sangue. Salve vidas.</p>
+      <div class="version">🔒 Chat anônimo em tempo real · PWA</div>
+    </div>
+
+    <div class="grid">
+      <div class="gcard" onclick="ir('cadDoador')">
+        <div class="gi">🩸</div>
+        <div class="gl">Cadastrar Doador</div>
+      </div>
+      <div class="gcard" onclick="ir('cadPaciente')">
+        <div class="gi">🏥</div>
+        <div class="gl">Registrar Paciente</div>
+      </div>
+      <div class="gcard" onclick="verPacientes()">
+        <div class="gi">📋</div>
+        <div class="gl">Pacientes que precisam</div>
+      </div>
+      <div class="gcard" onclick="verDoadores()">
+        <div class="gi">👥</div>
+        <div class="gl">Doadores disponíveis</div>
+      </div>
+    </div>
+
+    <div class="entry-section">
+      <div class="entry-box">
+        <h3>💬 Entrar em chat anônimo</h3>
+        <div class="entry-row">
+          <input id="codeInput" placeholder="CÓDIGO" maxlength="6">
+          <button onclick="entrarChat()">Entrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CADASTRO DOADOR ═══════════════════════════════ -->
+  <div id="cadDoador" class="tela">
+    <div class="topbar">
+      <span class="logo">🩸</span>
+      <h2>Cadastro de Doador</h2>
+      <div class="spacer"></div>
+      <button class="btn-back" onclick="ir('menu')">← Voltar</button>
+    </div>
+    <div class="scroll-body">
+      <div class="form-wrap">
+        <div class="field"><label>Nome completo</label><input id="d_nome" placeholder="Seu nome"></div>
+        <div class="field"><label>Tipo sanguíneo</label>
+          <select id="d_tipo">
+            <option value="">Selecione</option>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="field"><label>Última doação</label><input id="d_data" type="date"></div>
+        <div class="field"><label>Cidade</label><input id="d_cidade" placeholder="Sua cidade"></div>
+        <div class="field"><label>Estado (UF)</label><input id="d_estado" placeholder="AM" maxlength="2"></div>
+        <div class="field"><label>Disponibilidade</label>
+          <select id="d_apto">
+            <option value="sim">Apto a doar</option>
+            <option value="nao">Não apto no momento</option>
+          </select>
+        </div>
+        <button class="btn-p" onclick="salvarDoador()">Cadastrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CADASTRO PACIENTE ══════════════════════════════ -->
+  <div id="cadPaciente" class="tela">
+    <div class="topbar">
+      <span class="logo">🏥</span>
+      <h2>Registrar Paciente</h2>
+      <div class="spacer"></div>
+      <button class="btn-back" onclick="ir('menu')">← Voltar</button>
+    </div>
+    <div class="scroll-body">
+      <div class="form-wrap">
+        <div class="field"><label>Nome do paciente</label><input id="p_nome" placeholder="Nome completo"></div>
+        <div class="field"><label>Hospital</label><input id="p_hosp" placeholder="Nome do hospital"></div>
+        <div class="field"><label>Nº de registro</label><input id="p_reg" placeholder="Prontuário"></div>
+        <div class="field"><label>Tipo necessário</label>
+          <select id="p_tipo">
+            <option value="">Qualquer tipo</option>
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="field"><label>Doadores necessários</label><input id="p_qtd" type="number" placeholder="Quantidade"></div>
+        <div class="field"><label>Observações</label><textarea id="p_obs" placeholder="Informações adicionais..."></textarea></div>
+        <button class="btn-p" onclick="salvarPaciente()">Registrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ LISTA PACIENTES ════════════════════════════════ -->
+  <div id="lstPacientes" class="tela">
+    <div class="topbar">
+      <span class="logo">📋</span>
+      <h2>Pacientes</h2>
+      <div class="spacer"></div>
+      <button class="btn-back" onclick="ir('menu')">← Voltar</button>
+    </div>
+    <div class="list-body" id="lstPacientesDiv"></div>
+  </div>
+
+  <!-- ═══ LISTA DOADORES ═════════════════════════════════ -->
+  <div id="lstDoadores" class="tela">
+    <div class="topbar">
+      <span class="logo">👥</span>
+      <h2>Doadores disponíveis</h2>
+      <div class="spacer"></div>
+      <button class="btn-back" onclick="ir('menu')">← Voltar</button>
+    </div>
+    <div class="list-body" id="lstDoadoresDiv"></div>
+  </div>
+
+  <!-- ═══ CHAT ═══════════════════════════════════════════ -->
+  <div id="chatTela" class="tela">
+    <div class="chat-top">
+      <div class="chat-av">💬</div>
+      <div class="chat-info">
+        <h3 id="chatNome">Conversa anônima</h3>
+        <div class="sub">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusTxt">Conectando...</span>
+        </div>
+      </div>
+      <button class="btn-back" onclick="sairChat()">✕</button>
+    </div>
+    <div class="privacy-bar">🔒 Nenhum dado pessoal compartilhado · Sessão temporária</div>
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="typing-ind" id="typingInd">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    </div>
+    <div class="chat-bar">
+      <input id="msgInput" placeholder="Mensagem..." autocomplete="off"
+        onkeydown="if(event.key==='Enter')enviar()"
+        oninput="enviarTyping()">
+      <button class="send-btn" onclick="enviar()">➤</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- MODAL DOADOR -->
+<div class="overlay" id="modalD">
+  <div class="modal">
+    <h3>🎉 Cadastro feito!</h3>
+    <p>Seu código de chat anônimo:</p>
+    <div class="modal-code" id="mCodigoD">——</div>
+    <div class="hint">Compartilhe este código com pacientes ou responsáveis para que possam iniciar um chat anônimo com você, sem precisar revelar seu telefone.</div>
+    <button class="copy-btn" onclick="copiar('mCodigoD')">📋 Copiar código</button>
+    <button class="btn-p" onclick="fecharModal('modalD')">Entendido!</button>
+  </div>
+</div>
+
+<!-- MODAL PACIENTE -->
+<div class="overlay" id="modalP">
+  <div class="modal">
+    <h3>✅ Paciente registrado!</h3>
+    <p>Código de contato anônimo:</p>
+    <div class="modal-code" id="mCodigoP">——</div>
+    <div class="hint">Doadores compatíveis podem entrar neste chat usando o código acima. Nenhum dado pessoal é revelado.</div>
+    <button class="copy-btn" onclick="copiar('mCodigoP')">📋 Copiar código</button>
+    <button class="btn-p" onclick="fecharModal('modalP')">Entendido!</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────
+const API = '';  // same origin
+const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+
+// ─── STATE ───────────────────────────────────────────────────────
+let ws = null;
+let wsRoom = null;
+let wsNick = null;
+let typingTimer = null;
+let meusCodigosSalvos = JSON.parse(localStorage.getItem('meusCodigos') || '[]');
+
+// ─── SPLASH ───────────────────────────────────────────────────────
+setTimeout(() => {
+  document.getElementById('splash').classList.add('out');
+  setTimeout(() => {
+    document.getElementById('splash').remove();
+    ir('menu');
+  }, 700);
+}, 2400);
+
+// ─── NAVEGAÇÃO ────────────────────────────────────────────────────
+function ir(id) {
+  document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
+  document.getElementById(id)?.classList.add('ativa');
+  window.scrollTo(0, 0);
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ─── COPIAR ───────────────────────────────────────────────────────
+function copiar(id) {
+  const txt = document.getElementById(id).textContent;
+  navigator.clipboard?.writeText(txt).then(() => toast('✅ Código copiado!')).catch(() => toast(txt));
+}
+
+// ─── API HELPERS ─────────────────────────────────────────────────
+async function apiGet(path) {
+  const r = await fetch(API + path);
+  return r.json();
+}
+async function apiPost(path, body) {
+  const r = await fetch(API + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+async function apiDelete(path) {
+  return fetch(API + path, { method: 'DELETE' });
+}
+
+// ─── CADASTROS ────────────────────────────────────────────────────
+async function salvarDoador() {
+  const nome = document.getElementById('d_nome').value.trim();
+  const tipo = document.getElementById('d_tipo').value;
+  if (!nome || !tipo) return toast('⚠️ Preencha nome e tipo sanguíneo');
+
+  const res = await apiPost('/api/doadores', {
+    nome, tipo,
+    data: document.getElementById('d_data').value,
+    cidade: document.getElementById('d_cidade').value.trim(),
+    estado: document.getElementById('d_estado').value.trim().toUpperCase(),
+    apto: document.getElementById('d_apto').value
+  });
+
+  document.getElementById('mCodigoD').textContent = res.codigo;
+  salvarMeuCodigo(res.codigo, 'Doador: ' + nome);
+  document.getElementById('modalD').classList.add('open');
+  limparForm(['d_nome','d_data','d_cidade','d_estado']);
+  document.getElementById('d_tipo').value = '';
+}
+
+async function salvarPaciente() {
+  const nome = document.getElementById('p_nome').value.trim();
+  const hosp = document.getElementById('p_hosp').value.trim();
+  if (!nome || !hosp) return toast('⚠️ Preencha nome e hospital');
+
+  const res = await apiPost('/api/pacientes', {
+    nome, hospital: hosp,
+    registro: document.getElementById('p_reg').value,
+    tipo: document.getElementById('p_tipo').value,
+    qtd: document.getElementById('p_qtd').value,
+    obs: document.getElementById('p_obs').value.trim()
+  });
+
+  document.getElementById('mCodigoP').textContent = res.codigo;
+  salvarMeuCodigo(res.codigo, 'Paciente: ' + nome);
+  document.getElementById('modalP').classList.add('open');
+  limparForm(['p_nome','p_hosp','p_reg','p_qtd','p_obs']);
+  document.getElementById('p_tipo').value = '';
+}
+
+function salvarMeuCodigo(codigo, label) {
+  meusCodigosSalvos.push({ codigo, label });
+  localStorage.setItem('meusCodigos', JSON.stringify(meusCodigosSalvos));
+}
+
+function limparForm(ids) {
+  ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+}
+
+function fecharModal(id) {
+  document.getElementById(id).classList.remove('open');
+  ir('menu');
+}
+
+// ─── LISTAS ───────────────────────────────────────────────────────
+async function verPacientes() {
+  ir('lstPacientes');
+  const div = document.getElementById('lstPacientesDiv');
+  div.innerHTML = '<div class="empty">⏳ Carregando...</div>';
+
+  const lista = await apiGet('/api/pacientes');
+  div.innerHTML = '';
+
+  if (!lista.length) {
+    div.innerHTML = '<div class="empty">Nenhum paciente cadastrado no momento.</div>';
+    return;
+  }
+
+  lista.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `
+      ${p.tipo ? `<span class="badge">${p.tipo}</span>` : ''}
+      <h3>${p.nome}</h3>
+      <div class="meta">
+        🏥 ${p.hospital}
+        ${p.qtd ? `<br>👥 ${p.qtd} doador(es) necessário(s)` : ''}
+        ${p.obs ? `<br>📝 ${p.obs}` : ''}
+      </div>
+      <div class="code-line">
+        <span style="font-size:.72rem;color:var(--muted)">Código anônimo</span>
+        <span class="code-val">${p.codigo}</span>
+      </div>
+      <div class="actions">
+        <button class="btn-s btn-chat" onclick="iniciarChat('${p.codigo}','${p.nome}','paciente')">💬 Chat anônimo</button>
+        <button class="btn-s btn-del" onclick="removerPaciente('${p.id}')">🗑</button>
+      </div>
+    `;
+    div.appendChild(el);
+  });
+}
+
+async function verDoadores() {
+  ir('lstDoadores');
+  const div = document.getElementById('lstDoadoresDiv');
+  div.innerHTML = '<div class="empty">⏳ Carregando...</div>';
+
+  const lista = await apiGet('/api/doadores');
+  div.innerHTML = '';
+
+  if (!lista.length) {
+    div.innerHTML = '<div class="empty">Nenhum doador disponível no momento.</div>';
+    return;
+  }
+
+  lista.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `
+      ${d.tipo ? `<span class="badge">${d.tipo}</span>` : ''}
+      <h3>${d.nome}</h3>
+      <div class="meta">
+        📍 ${d.cidade || '—'}${d.estado ? ', ' + d.estado : ''}
+      </div>
+      <div class="code-line">
+        <span style="font-size:.72rem;color:var(--muted)">Código anônimo</span>
+        <span class="code-val">${d.codigo}</span>
+      </div>
+      <div class="actions">
+        <button class="btn-s btn-chat" onclick="iniciarChat('${d.codigo}','${d.nome}','doador')">💬 Chat anônimo</button>
+      </div>
+    `;
+    div.appendChild(el);
+  });
+}
+
+async function removerPaciente(id) {
+  if (!confirm('Remover este paciente?')) return;
+  await apiDelete('/api/pacientes/' + id);
+  verPacientes();
+}
+
+// ─── CHAT ─────────────────────────────────────────────────────────
+function entrarChat() {
+  const code = document.getElementById('codeInput').value.trim().toUpperCase();
+  if (code.length < 4) return toast('⚠️ Digite um código válido');
+  iniciarChat(code, 'Sala ' + code, 'anônimo');
+}
+
+function iniciarChat(codigo, nome, tipo) {
+  wsRoom = codigo;
+  wsNick = 'Usuário_' + Math.random().toString(36).slice(2, 5).toUpperCase();
+
+  document.getElementById('chatNome').textContent = (tipo === 'paciente' ? '🏥 ' : tipo === 'doador' ? '🩸 ' : '💬 ') + nome;
+  document.getElementById('chatMsgs').innerHTML = '<div class="typing-ind" id="typingInd"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+
+  setStatus('connecting', 'Conectando...');
+  ir('chatTela');
+  conectarWS();
+}
+
+function conectarWS() {
+  if (ws) { try { ws.close(); } catch(e){} }
+
+  try {
+    ws = new WebSocket(WS_URL);
+  } catch(e) {
+    setStatus('offline', 'Sem conexão');
+    addSysMsg('⚠️ Não foi possível conectar. Verifique a conexão.');
+    return;
+  }
+
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: 'join', code: wsRoom, nick: wsNick }));
+    setStatus('online', 'Conectado · Sala ' + wsRoom);
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+
+    if (msg.type === 'history') {
+      msg.messages.forEach(m => renderMsg(m));
+      scrollBottom();
+      return;
+    }
+    if (msg.type === 'system') { addSysMsg(msg.text); return; }
+    if (msg.type === 'text') {
+      hideTyping();
+      renderMsg(msg);
+      scrollBottom();
+      return;
+    }
+    if (msg.type === 'typing') {
+      showTyping();
+      return;
+    }
+  };
+
+  ws.onerror = () => setStatus('offline', 'Erro de conexão');
+  ws.onclose = () => {
+    setStatus('offline', 'Desconectado');
+    // Reconectar após 3s
+    if (wsRoom) setTimeout(conectarWS, 3000);
+  };
+}
+
+function enviar() {
+  const input = document.getElementById('msgInput');
+  const txt = input.value.trim();
+  if (!txt || !ws || ws.readyState !== 1) return;
+
+  ws.send(JSON.stringify({ type: 'text', text: txt }));
+  input.value = '';
+}
+
+function enviarTyping() {
+  if (!ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ type: 'typing' }));
+}
+
+function renderMsg(msg) {
+  const isMe = msg.from === wsNick;
+  const div = document.createElement('div');
+  div.className = 'bubble ' + (isMe ? 'me' : 'them');
+  div.innerHTML = `${escHtml(msg.text)}<span class="t">${msg.hora}</span>`;
+
+  const msgs = document.getElementById('chatMsgs');
+  const typing = document.getElementById('typingInd');
+  msgs.insertBefore(div, typing);
+}
+
+function addSysMsg(txt) {
+  const div = document.createElement('div');
+  div.className = 'sys-msg';
+  div.textContent = txt;
+  const msgs = document.getElementById('chatMsgs');
+  const typing = document.getElementById('typingInd');
+  msgs.insertBefore(div, typing);
+  scrollBottom();
+}
+
+let typingVisible = false;
+let typingHideTimer = null;
+
+function showTyping() {
+  const el = document.getElementById('typingInd');
+  if (el) el.classList.add('show');
+  scrollBottom();
+  clearTimeout(typingHideTimer);
+  typingHideTimer = setTimeout(hideTyping, 2500);
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingInd');
+  if (el) el.classList.remove('show');
+}
+
+function scrollBottom() {
+  const el = document.getElementById('chatMsgs');
+  if (el) el.scrollTop = el.scrollHeight;
+}
+
+function setStatus(state, txt) {
+  const dot = document.getElementById('statusDot');
+  const label = document.getElementById('statusTxt');
+  dot.className = 'status-dot ' + state;
+  label.textContent = txt;
+}
+
+function sairChat() {
+  wsRoom = null;
+  if (ws) { try { ws.close(); } catch(e){} ws = null; }
+  ir('menu');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+// ─── PWA ─────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
